@@ -1,0 +1,209 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bulk CIN &amp; LLPIN Checker — FileSure</title>
+  <link rel="stylesheet" href="{% static 'checker/styles.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <a href="{% url 'checker:index' %}" class="brand">FileSure</a>
+        <span class="header-divider" aria-hidden="true">/</span>
+        <span class="header-tool">CIN &amp; LLPIN Checker</span>
+      </div>
+      <span class="header-meta">Format &amp; syntax validator</span>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="intro-section" aria-labelledby="page-title">
+      <h1 id="page-title" class="page-title">Bulk CIN &amp; LLPIN Checker</h1>
+      <p class="page-lead">
+        Validate Indian Corporate Identification Numbers (21-character CIN) and Limited Liability Partnership Identification Numbers (8-character LLPIN) in bulk, with segment-level error pinpointing and CSV export.
+      </p>
+    </section>
+
+    <section class="input-section" aria-labelledby="codes-input-label">
+      <form id="checker-form" novalidate data-api-url="{% url 'checker:check_bulk_api' %}" data-max-lines="{{ max_lines }}">
+        {% csrf_token %}
+        <div class="label-row">
+          <label id="codes-input-label" for="codes-input" class="field-label">
+            Paste CINs and LLPINs (one per line)
+          </label>
+          <span id="live-line-count" class="line-counter">0 non-empty lines</span>
+        </div>
+
+        <textarea
+          id="codes-input"
+          name="codes"
+          class="code-textarea"
+          rows="8"
+          spellcheck="false"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="characters"
+          placeholder="L17110MH1973PLC019786&#10;AAA-1234&#10;U72900KA2015PTC082341"
+        ></textarea>
+
+        <p class="input-hint">
+          Spaces, tabs, surrounding quotes, and trailing commas from Excel pastes are trimmed automatically. Limit: {{ max_lines }} non-empty lines per request.
+        </p>
+
+        <div class="action-row">
+          <button type="submit" id="check-btn" class="btn btn-primary">Check codes</button>
+          <button type="button" id="sample-btn" class="btn btn-secondary">Load sample</button>
+          <button type="button" id="clear-btn" class="btn btn-ghost">Clear</button>
+        </div>
+      </form>
+
+      <div id="api-error" class="notice notice-error" role="alert" hidden></div>
+    </section>
+
+    <hr class="section-rule">
+
+    <section id="results-section" class="results-section" aria-live="polite">
+      <div class="honesty-notice">
+        <strong>Scope note:</strong> Format and syntax validation only. This tool parses MCA structure, state codes, incorporation years, and company classes locally—it does <em>not</em> check live active, dormant, or struck-off status on the MCA portal.
+      </div>
+
+      <div id="empty-state" class="empty-state">
+        <p class="empty-title" id="empty-title">No codes checked yet.</p>
+        <p class="empty-body" id="empty-body">
+          Paste one or more CINs or LLPINs above and select <strong>Check codes</strong>, or try a sample batch covering valid formats, Excel noise, duplicates, FCRNs, and common typos.
+        </p>
+        <button type="button" id="empty-sample-btn" class="btn btn-secondary">Load sample batch</button>
+      </div>
+
+      <div id="results-body" hidden>
+        <div class="summary-panel" role="region" aria-label="Validation summary">
+          <div class="summary-headline">
+            <div class="summary-primary">
+              <div class="summary-item">
+                <span class="summary-value" id="sum-total">0</span>
+                <span class="summary-label">Total</span>
+              </div>
+              <div class="summary-item summary-valid">
+                <span class="summary-value" id="sum-valid">0</span>
+                <span class="summary-label">Valid</span>
+              </div>
+              <div class="summary-item summary-invalid">
+                <span class="summary-value" id="sum-invalid">0</span>
+                <span class="summary-label">Invalid</span>
+              </div>
+            </div>
+            <div class="summary-meta">
+              <span class="summary-meta-item" id="sum-duplicates-wrap">
+                <span class="summary-meta-value" id="sum-duplicates">0</span>
+                <span class="summary-meta-label">Duplicates</span>
+              </span>
+              <span class="summary-meta-sep" aria-hidden="true">·</span>
+              <span id="skipped-note" class="skipped-note">0 blank lines skipped</span>
+            </div>
+          </div>
+
+          <div class="summary-breakdown">
+            <div class="summary-col summary-col-entities">
+              <table class="summary-table" aria-label="Breakdown by entity type">
+                <thead>
+                  <tr>
+                    <th scope="col">Entity</th>
+                    <th scope="col" class="num-col">Total</th>
+                    <th scope="col" class="num-col">Valid</th>
+                    <th scope="col" class="num-col">Invalid</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Companies (CIN)</th>
+                    <td class="num-col" id="sum-co-total">0</td>
+                    <td class="num-col num-valid" id="sum-co-valid">0</td>
+                    <td class="num-col num-invalid" id="sum-co-invalid">0</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">LLPs (LLPIN)</th>
+                    <td class="num-col" id="sum-llp-total">0</td>
+                    <td class="num-col num-valid" id="sum-llp-valid">0</td>
+                    <td class="num-col num-invalid" id="sum-llp-invalid">0</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="summary-col summary-col-outside" aria-label="Outside CIN and LLPIN">
+              <p class="outside-caption">Outside CIN / LLPIN</p>
+              <div class="outside-row is-zero" id="outside-fcrn-row">
+                <div class="outside-label-group">
+                  <span class="outside-label">Foreign company (FCRN)</span>
+                  <span class="outside-sub">e.g. F-prefixed numbers; not a CIN/LLPIN</span>
+                </div>
+                <span class="outside-value" id="sum-fcrn">0</span>
+              </div>
+              <div class="outside-row is-zero" id="outside-unrecognised-row">
+                <div class="outside-label-group">
+                  <span class="outside-label">Not recognised</span>
+                  <span class="outside-sub">Matches neither CIN, LLPIN, nor FCRN</span>
+                </div>
+                <span class="outside-value" id="sum-unrecognised">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="filter-group" role="tablist" aria-label="Filter results">
+            <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+            <button type="button" class="filter-btn" data-filter="valid" role="tab" aria-selected="false">Valid</button>
+            <button type="button" class="filter-btn" data-filter="invalid" role="tab" aria-selected="false">Invalid</button>
+            <button type="button" class="filter-btn" data-filter="company" role="tab" aria-selected="false">Company</button>
+            <button type="button" class="filter-btn" data-filter="llp" role="tab" aria-selected="false">LLP</button>
+          </div>
+
+          <div class="toolbar-right">
+            <input
+              type="search"
+              id="search-input"
+              class="search-input"
+              placeholder="Filter by code, state, class, error…"
+              aria-label="Search validation results"
+            >
+            <button type="button" id="export-csv-btn" class="btn btn-secondary">Export CSV</button>
+          </div>
+        </div>
+
+        <div id="no-matches" class="no-matches" hidden>
+          No rows match the current filter or search term.
+        </div>
+
+        <div class="table-wrap" id="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th scope="col" class="col-line">Line</th>
+                <th scope="col" class="col-code">Code</th>
+                <th scope="col" class="col-status">Status</th>
+                <th scope="col" class="col-entity">Type</th>
+                <th scope="col" class="col-details">Parsed details / Error</th>
+                <th scope="col" class="col-action">Breakdown</th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>FileSure Bulk CIN &amp; LLPIN Format Validator</span>
+      <span>Stateless validation · Input is not stored on the server</span>
+    </div>
+  </footer>
+
+  <script src="{% static 'checker/app.js' %}"></script>
+</body>
+</html>
