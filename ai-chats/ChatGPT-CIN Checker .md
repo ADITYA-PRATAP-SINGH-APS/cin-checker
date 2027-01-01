@@ -4,7 +4,7 @@
 **Created:** 12/30/2026 14:18:01  
 **Updated:** 12/31/2026 18:51:04  
 **Exported:** 1/1/2027 12:47:26  
-**Link:** [https://chatgpt.com/c/6b34c540-c1fc-83ec-bd57-b0231d384ff7](https://chatgpt.com/c/6b34c540-c1fc-83ec-bd57-b0231d384ff7)  
+**Link:** [https://chatgpt.com/c/6b34c540-c1fc-83ec-bd57-b0231d384ff7](https://chatgpt.com/share/6b3759fe-ccd4-83ee-a187-3b6fb8735302)  
 
 ## Prompt:
 30/12/2026, 14:18:01
