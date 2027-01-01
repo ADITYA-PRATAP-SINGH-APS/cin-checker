@@ -3,7 +3,7 @@
 **Created:** 12/31/2026 14:05:54  
 **Updated:** 12/31/2026 14:47:18  
 **Exported:** 1/1/2027 12:45:16  
-**Link:** [https://gemini.google.com/app/a2f9f0b1183dc23f](https://gemini.google.com/app/a2f9f0b1183dc23f)  
+**Link:** [https://gemini.google.com/app/a2f9f0b1183dc23f](https://share.gemini.google/HAooDjDk7km3)  
 
 ## User:
 
